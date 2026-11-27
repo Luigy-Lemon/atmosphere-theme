@@ -7,8 +7,21 @@ const {execFileSync} = require('node:child_process');
 const root = __dirname;
 const baseline = 'e44c056dbdd8619525fdb90a69a53bddb034130f';
 const repository = 'https://github.com/luigy-lemon/atmosphere-theme';
+const stagePrefix = '.dist-build-';
 function git(directory, ...args) {
   return execFileSync('git', ['-C', directory, ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}).trim();
+}
+function lstatOrNull(target) {
+  try { return fs.lstatSync(target); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+function cleanOrphanedStages(excludePath) {
+  for (const entry of fs.readdirSync(root, {withFileTypes: true})) {
+    if (!entry.name.startsWith(stagePrefix)) continue;
+    const target = path.join(root, entry.name);
+    if (target === excludePath || entry.isSymbolicLink() || !entry.isDirectory()) continue;
+    fs.rmSync(target, {recursive: true, force: true});
+  }
 }
 async function main() {
   const args = process.argv.slice(2);
@@ -16,6 +29,11 @@ async function main() {
   const runtime = fs.realpathSync(args[1]);
   try { git(runtime, 'merge-base', '--is-ancestor', baseline, 'HEAD'); }
   catch { throw Error('Runtime must descend from Clean Your TV webOS v1.7.1 (' + baseline + ')'); }
+  const output = path.join(root, 'dist');
+  const outputStat = lstatOrNull(output);
+  if (outputStat && (!outputStat.isDirectory() || outputStat.isSymbolicLink())) {
+    throw Error('dist must be a generated directory, not a file or symlink');
+  }
   if (git(root, 'status', '--porcelain')) throw Error('Commit source changes before building; generated dist/ is ignored.');
   const commit = git(root, 'rev-parse', 'HEAD');
   const {readLocal} = require(path.join(runtime, 'scripts/check-theme-submissions.cjs'));
@@ -45,27 +63,29 @@ async function main() {
   for (const file of files) envelope.files[file.path] = Buffer.from(file.data).toString('base64');
   data.verify(data.unpackEnvelope(envelope, '1.7.0'), '1.7.0');
 
-  const stage = fs.mkdtempSync(path.join(root, '.dist-build-'));
-  const output = path.join(root, 'dist');
+  cleanOrphanedStages(null);
+  const stage = fs.mkdtempSync(path.join(root, stagePrefix));
+  const stagedPackage = path.join(stage, 'package');
   const previous = path.join(stage, 'previous');
   let published = false;
+  let movedPrevious = false;
   try {
     for (const file of files.concat([{path: 'cytv-theme.json', data: descriptor}, {path: 'atmosphere.theme.json', data: JSON.stringify(envelope)}])) {
-      const target = path.join(stage, 'package', file.path);
+      const target = path.join(stagedPackage, file.path);
       fs.mkdirSync(path.dirname(target), {recursive: true});
       fs.writeFileSync(target, file.data);
     }
-    if (fs.existsSync(output)) {
-      if (!fs.lstatSync(output).isDirectory() || fs.lstatSync(output).isSymbolicLink()) throw Error('dist must be a generated directory, not a file or symlink');
+    if (outputStat) {
       fs.renameSync(output, previous);
+      movedPrevious = true;
     }
-    try { fs.renameSync(path.join(stage, 'package'), output); }
-    catch (error) { if (fs.existsSync(previous)) fs.renameSync(previous, output); throw error; }
+    try { fs.renameSync(stagedPackage, output); }
+    catch (error) { if (movedPrevious && lstatOrNull(previous)) fs.renameSync(previous, output); throw error; }
     published = true;
     console.log('Built Atmosphere ' + result.manifest.themeVersion + ' from ' + commit + ' into dist/');
   } finally {
     // Preserve the previous package if even the recovery rename fails.
-    if (published || !fs.existsSync(previous)) fs.rmSync(stage, {recursive: true, force: true});
+    if (published || !movedPrevious || !lstatOrNull(previous)) fs.rmSync(stage, {recursive: true, force: true});
     else console.error('Previous distribution retained at ' + previous);
   }
 }

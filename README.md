@@ -20,10 +20,12 @@ The build checks runtime Git ancestry, rejects uncommitted source changes, requi
 
 Generated `dist/` is ignored by Git. It contains:
 
-- `cytv-theme.json`, `rules.json`, images and license/credits documents: the theme distribution.
+- `cytv-theme.json`, `rules.json`, images (`assets/wallpaper.jpg`, `assets/preview.jpg`) and license/credits documents: the theme distribution.
 - `atmosphere.theme.json`: the local-transfer envelope accepted by the launcher's theme receiver.
 
-The build keeps the previous output if validation fails. It does not pair with a TV, install anything, change TV state or publish files.
+For v1.1.0, `assets/wallpaper.jpg` (`1672x941`, baseline JPEG) is transcoded from the 1.0.0 PNG with metadata and C2PA chunks stripped via `ffmpeg`, reducing the transfer envelope while preserving the original dimensions and `releases/1.0.0/` archive.
+
+The build cleans up orphaned staging directories, atomically swaps `dist/`, and keeps the previous output if validation fails. It does not pair with a TV, install anything, change TV state or publish files.
 
 ## Install version 1.0.0
 

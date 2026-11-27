@@ -5,7 +5,7 @@
   "title": "Atmosphere",
   "description": "Atmosphere's original landscape, cool white clock and quiet horizontal dock for Clean Your TV on LG webOS.",
   "author": {"name": "Luigy-Lemon", "url": "https://github.com/luigy-lemon"},
-  "themeVersion": "1.0.0",
+  "themeVersion": "1.1.0",
   "layout": {
     "preset": "scenic-grid",
     "columns": 8,
@@ -28,9 +28,9 @@
       "iconScale": 0.8
     }
   },
-  "defaults": {"wallpaperAssetId": "landscape", "dim": 0.2, "accent": "#e2e8ee"},
+  "defaults": {"wallpaperAssetId": "landscape", "dim": 0.28, "accent": "#e2e8ee"},
   "assets": [
-    {"id": "landscape", "path": "assets/wallpaper.png", "mediaType": "image/png", "width": 1672, "height": 941},
+    {"id": "landscape", "path": "assets/wallpaper.jpg", "mediaType": "image/jpeg", "width": 1672, "height": 941},
     {"id": "preview", "path": "assets/preview.jpg", "mediaType": "image/jpeg", "width": 960, "height": 540}
   ],
   "previewAssetId": "preview",
