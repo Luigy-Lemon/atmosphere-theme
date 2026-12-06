@@ -28,7 +28,7 @@
       "iconScale": 0.8
     }
   },
-  "defaults": {"wallpaperAssetId": "landscape", "dim": 0.28, "accent": "#e2e8ee"},
+  "defaults": {"wallpaperAssetId": "landscape", "dim": 0.28, "accent": "#f3f5f7"},
   "assets": [
     {"id": "landscape", "path": "assets/wallpaper.jpg", "mediaType": "image/jpeg", "width": 1672, "height": 941},
     {"id": "preview", "path": "assets/preview.jpg", "mediaType": "image/jpeg", "width": 960, "height": 540}

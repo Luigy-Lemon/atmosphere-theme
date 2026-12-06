@@ -74,6 +74,7 @@ try {
   assert.equal(manifest.id, 'github:luigy-lemon/atmosphere-theme:atmosphere');
   assert.equal(manifest.themeVersion, '1.1.0');
   assert(manifest.defaults.dim >= 0.28, 'defaults.dim must be >= 0.28 for sky/horizon contrast');
+  assert.equal(manifest.defaults.accent.toLowerCase(), '#f3f5f7', 'defaults.accent must match .ctv-card.is-focused (#f3f5f7)');
 
   assert.equal(fs.existsSync(path.join(fixture, 'preview.png')), false, 'unused root preview.png must be removed');
   assert.equal(fs.existsSync(path.join(fixture, 'assets/wallpaper.png')), false, 'unused assets/wallpaper.png must be removed');
@@ -110,6 +111,23 @@ try {
     const haloBg = compositeOver(shadow.items[0].color.rgba, [180, 195, 210, 1]);
     assert(contrastRatio(fg, haloBg) >= minRatio, part + ' text-shadow contrast must be >= ' + minRatio);
   }
+  const dividerRule = findRule(rules, 'divider');
+  const dividerBg = declValue(dividerRule, 'background-color').rgba;
+  const dividerShadow = declValue(dividerRule, 'box-shadow');
+  assert(dividerShadow && dividerShadow.items.length >= 1, 'divider must have box-shadow halo');
+  assert(dividerShadow.items.some(item => item.color.rgba[3] >= 0.85), 'divider box-shadow alpha must be >= 0.85');
+  const dividerHaloBg = compositeOver(dividerShadow.items[0].color.rgba, [180, 195, 210, 1]);
+  assert(contrastRatio(compositeOver(dividerBg, dividerHaloBg), dividerHaloBg) >= 3.0, '.ctv-divider halo contrast >= 3.0');
+  assert(contrastRatio(compositeOver(dividerBg, baseDark), baseDark) >= 4.5, '.ctv-divider contrast on baseDark >= 4.5');
+
+  const cardFocusRule = findRule(rules, 'card', ['focused']);
+  const cardFocusBorder = declValue(cardFocusRule, 'border-color').rgba;
+  const accentHex = '#' + cardFocusBorder.slice(0, 3).map(n => n.toString(16).padStart(2, '0')).join('');
+  assert.equal(manifest.defaults.accent.toLowerCase(), accentHex, 'defaults.accent must match .ctv-card.is-focused border-color');
+  const cardBg = compositeOver(declValue(findRule(rules, 'card'), 'background-color').rgba, baseDark);
+  const dimmedSky = compositeOver([0, 0, 0, manifest.defaults.dim], [180, 195, 210, 1]);
+  assert(contrastRatio(cardFocusBorder, cardBg) >= 4.5, '.ctv-card.is-focused border contrast on cardBg >= 4.5');
+  assert(contrastRatio(cardFocusBorder, compositeOver(declValue(findRule(rules, 'card'), 'background-color').rgba, dimmedSky)) >= 3.0, '.ctv-card.is-focused border contrast over dimmed sky >= 3.0');
   const shortcutBg = compositeOver(declValue(shortcutRule, 'background-color').rgba, baseDark);
   assert(contrastRatio(declValue(shortcutRule, 'color').rgba, shortcutBg) >= 4.5, '.ctv-shortcut contrast >= 4.5');
   const shortcutFocused = findRule(rules, 'shortcut', ['focused']);
@@ -172,6 +190,14 @@ try {
   result = build(fixture);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Runtime must descend from/);
+
+  const releaseDir = path.join(fixture, 'releases/1.1.0');
+  if (fs.existsSync(releaseDir)) {
+    for (const relFile of ['CREDITS.txt', 'LICENSE.txt', 'assets/preview.jpg', 'assets/wallpaper.jpg', 'cytv-theme.json', 'rules.json']) {
+      assert(fs.existsSync(path.join(releaseDir, relFile)), 'releases/1.1.0 missing ' + relFile);
+    }
+    assert.equal(fs.existsSync(path.join(releaseDir, 'atmosphere.theme.json')), false, 'releases/1.1.0 must not include atmosphere.theme.json');
+  }
   console.log('Passed: deterministic verified build, committed provenance, package budget, contrast gate, staging cleanup, ignored-input rejection, dirty-source preservation, path/symlink rejection, runtime ancestry.');
 } finally {
   fs.rmSync(fixture, {recursive: true, force: true});
